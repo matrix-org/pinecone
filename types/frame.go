@@ -89,6 +89,8 @@ func (f *Frame) CopyInto(t *Frame) {
 	t.Type = f.Type
 	t.Extra = f.Extra
 	t.HopLimit = f.HopLimit
+	t.Source = append(t.Source[:0], f.Source...)
+	t.Destination = append(t.Source[:0], f.Destination...)
 	t.DestinationKey = f.DestinationKey
 	t.SourceKey = f.SourceKey
 	t.Watermark = f.Watermark
@@ -134,6 +136,11 @@ func (f *Frame) MarshalBinary(buffer []byte) (int, error) {
 		payloadLen := len(f.Payload)
 		binary.BigEndian.PutUint16(buffer[offset+0:offset+2], uint16(payloadLen))
 		offset += 2
+		sn, err := f.Source.MarshalBinary(buffer[offset:])
+		if err != nil {
+			return 0, fmt.Errorf("f.Source.MarshalBinary: %w", err)
+		}
+		offset += sn
 		offset += copy(buffer[offset:], f.SourceKey[:ed25519.PublicKeySize])
 		if f.Payload != nil {
 			f.Payload = f.Payload[:payloadLen]
@@ -231,6 +238,11 @@ func (f *Frame) UnmarshalBinary(data []byte) (int, error) {
 			return 0, fmt.Errorf("payload length exceeds frame capacity")
 		}
 		offset += 2
+		srcLen, srcErr := f.Source.UnmarshalBinary(data[offset:])
+		if srcErr != nil {
+			return 0, fmt.Errorf("f.Source.UnmarshalBinary: %w", srcErr)
+		}
+		offset += srcLen
 		offset += copy(f.SourceKey[:], data[offset:])
 		f.Payload = f.Payload[:payloadLen]
 		offset += copy(f.Payload[:payloadLen], data[offset:])

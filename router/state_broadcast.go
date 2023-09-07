@@ -84,6 +84,7 @@ func (s *state) _createBroadcastFrame() (*types.Frame, error) {
 	// Construct the frame.
 	send := getFrame()
 	send.Type = types.TypeWakeupBroadcast
+	send.Source = s._coords()
 	send.SourceKey = s.r.public
 	send.HopLimit = types.NetworkHorizonDistance
 	send.Payload = append(send.Payload[:0], b[:n]...)
@@ -96,8 +97,7 @@ func (s *state) _sendWakeupBroadcasts() {
 	if err != nil {
 		s.r.log.Println("Failed creating broadcast frame:", err)
 	}
-
-	s._flood(s.r.local, broadcast, ClassicFlood)
+	s._flood(s.r.local, broadcast, wakeupBroadcastType)
 }
 
 func (s *state) _handleBroadcast(p *peer, f *types.Frame) error {
@@ -157,13 +157,8 @@ func (s *state) _handleBroadcast(p *peer, f *types.Frame) error {
 		return nil
 	}
 
-	// Forward the broadcast to all our peers except for the peer we
-	// received it from.
-	if f.HopLimit >= types.NetworkHorizonDistance-1 {
-		s._flood(p, f, ClassicFlood)
-	} else {
-		s._flood(p, f, TreeFlood)
-	}
+	// Forward the broadcast onwards.
+	s._flood(p, f, wakeupBroadcastType)
 
 	return nil
 }

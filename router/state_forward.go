@@ -25,8 +25,13 @@ import (
 type FloodType int
 
 const (
-	ClassicFlood FloodType = iota
-	TreeFlood
+	// Send to all neighbours with a further tree dist than the source. Potential
+	// for duplicate deliveries but much higher % chance of successful delivery.
+	FloodDefault FloodType = iota
+
+	// Send only to on-tree neighbours with a further tree dist. Technically this
+	// eliminates duplicates but it has much weaker delivery guarantees.
+	FloodTreeOnly
 )
 
 // _nextHopsFor returns the next-hop for the given frame. It will examine the packet
@@ -166,6 +171,8 @@ func (s *state) _forward(p *peer, f *types.Frame) error {
 // Tree flooding works by only sending frames to peers on the same branch.
 func (s *state) _flood(from *peer, f *types.Frame, floodType FloodType) {
 	floodCandidates := make(map[types.PublicKey]*peer)
+	ourCoords := s._coords()
+	ourDist := ourCoords.DistanceTo(f.Source)
 	for _, newCandidate := range s._peers {
 		if newCandidate == nil || newCandidate.proto == nil || !newCandidate.started.Load() {
 			continue
@@ -180,15 +187,26 @@ func (s *state) _flood(from *peer, f *types.Frame, floodType FloodType) {
 			continue
 		}
 
-		if floodType == TreeFlood {
-			if coords, err := newCandidate._coords(); err == nil {
-				if coords.DistanceTo(s._coords()) != 1 {
-					// This peer is not directly on the same branch.
-					continue
-				}
-			} else {
+		if coords, err := newCandidate._coords(); err == nil {
+			if coords.DistanceTo(f.Source) <= ourDist {
+				// Don't forward the packet to any peers who aren't
+				// strictly further away from the source coordinates
+				// than we are.
 				continue
 			}
+			if floodType == FloodTreeOnly {
+				// Only flood via on-tree paths, i.e. direct parents or
+				// direct children. In this mode we will pretty much get
+				// at-most-once delivery, but we won't flood to any peer
+				// which is a shortcut to another branch. Without this,
+				// we'll send messages via shortcuts but that may result
+				// in duplicates.
+				if !ourCoords.IsChildOf(coords) && !coords.IsChildOf(ourCoords) {
+					continue
+				}
+			}
+		} else {
+			continue
 		}
 
 		if existingCandidate, ok := floodCandidates[newCandidate.public]; ok {

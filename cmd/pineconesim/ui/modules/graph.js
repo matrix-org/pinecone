@@ -946,7 +946,7 @@ function handleNodePanelUpdate() {
                 "<tr><th>Dest</th><th>Peer</th></tr>" +
                 snekTable +
                 "</table>" +
-                "<hr><h4><u>Broadcasts Received</u></h4>" +
+                "<hr><h4><u>Broadcasts Received (" + broadcasts.size + ")</u></h4>" +
                 "<table>" +
                 "<tr><th>Name</th><th>Time</th></tr>" +
                 bcastTable +

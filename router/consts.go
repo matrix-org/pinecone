@@ -65,6 +65,9 @@ const coordsCacheMaintainInterval = time.Minute
 // to send broadcast messages into the network.
 const wakeupBroadcastInterval = time.Minute
 
+// wakeupBroadcastType is the default flooding method.
+const wakeupBroadcastType = FloodDefault
+
 // broadcastExpiryPeriod is how long we'll wait to
 // expire a seen broadcast.
 const broadcastExpiryPeriod = wakeupBroadcastInterval * 3

@@ -21,7 +21,13 @@ const (
 	capabilityDedupedCoordinateInfo
 	capabilitySoftState
 	capabilityHybridRouting
+	capabilityImprovedTreeBroadcast
 )
 
 const ourVersion uint8 = 1
-const ourCapabilities uint32 = capabilityLengthenedRootInterval | capabilityCryptographicSetups | capabilityDedupedCoordinateInfo | capabilitySoftState | capabilityHybridRouting
+const ourCapabilities uint32 = capabilityLengthenedRootInterval |
+	capabilityCryptographicSetups |
+	capabilityDedupedCoordinateInfo |
+	capabilitySoftState |
+	capabilityHybridRouting |
+	capabilityImprovedTreeBroadcast

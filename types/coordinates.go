@@ -117,6 +117,13 @@ func (a Coordinates) DistanceTo(b Coordinates) int {
 	return len(a) + len(b) - 2*ancestor
 }
 
+func (a Coordinates) IsChildOf(b Coordinates) bool {
+	if len(a) == 0 || len(a)-1 != len(b) {
+		return false
+	}
+	return a[:len(a)-1].EqualTo(b)
+}
+
 func getCommonPrefix(a, b Coordinates) int {
 	c := 0
 	l := len(a)
